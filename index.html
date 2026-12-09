@@ -113,6 +113,15 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .add{margin:0 0 20px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
 .add summary{cursor:pointer;font-weight:600;min-height:32px;display:flex;align-items:center}
 .addf{display:grid;gap:8px;margin-top:8px}
+.okn{background:var(--accent-soft);color:var(--ink);border-radius:10px;padding:10px 12px;margin:12px 0;font-weight:500}
+.idform{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;margin:14px 0}
+.idform h2{font-size:1.25rem}
+.fld small.okc{color:var(--ok)}.fld small.bdc{color:var(--bad)}
+.issues{grid-column:1 / -1;display:flex;flex-wrap:wrap;gap:6px}
+.tag{font-size:.75rem;font-weight:600;border-radius:999px;padding:3px 9px}
+.tag.bad{background:var(--bad-soft);color:var(--bad)}.tag.warn{background:var(--warn-soft);color:var(--warn)}
+.idrow .ca{align-self:start}
+.addf textarea{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:10px 12px;font:inherit;width:100%;min-width:0}
 </style>
 </head>
 <body>
@@ -122,6 +131,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
     <button class="btn small" id="openBtn" type="button" hidden>‹ Mes classes</button>
   </header>
   <input id="file" type="file" accept=".xlsx" hidden>
+  <input id="fileId" type="file" accept=".xlsx" hidden>
   <div id="app"></div>
 </div>
 
@@ -360,6 +370,7 @@ async function openRecord(rec){
 
 /* ---------- Interface ---------- */
 const $=s=>document.querySelector(s);
+const put=(el,...n)=>el.replaceChildren(...n.flat().filter(x=>x!=null));
 function h(tag,props,...kids){
   const e=document.createElement(tag);
   for(const[k,v]of Object.entries(props||{})){
@@ -383,7 +394,7 @@ function twoStep(label,action,cls){
   return b;
 }
 function setHeader(){
-  $("#clsname").textContent=ui.view==="class"&&S?S.name:"Saisie des évaluations";
+  $("#clsname").textContent=ui.view==="class"&&S?S.name:ui.view==="eleves"?"Fiches élèves EducMaster":"Saisie des évaluations";
   $("#openBtn").hidden=ui.view==="home";
 }
 function goHome(){saveNow();S=null;ui={view:"home"};renderHome()}
@@ -392,7 +403,7 @@ function renderHome(err){
   setHeader();
   const app=$("#app");
   const cls=DB.classes;
-  app.replaceChildren(
+  put(app,
     h("section",{class:"hero"},
       h("h1",{},cls.length?"Mes classes":"Saisissez vos notes sur le téléphone."),
       cls.length?null:h("p",{},"Créez votre classe ou ouvrez le fichier Excel du ministère, tapez les notes, puis récupérez le fichier rempli, prêt à importer sur EducMaster.")),
@@ -405,7 +416,8 @@ function renderHome(err){
         twoStep("Supprimer",()=>{DB.classes=DB.classes.filter(x=>x.id!==c.id);persist();renderHome()}))))):null,
     h("div",{class:"actions"},
       h("button",{class:"btn primary",type:"button",onclick:()=>{ui={view:"create"};renderCreate()}},"Créer une classe"),
-      h("button",{class:"btn",type:"button",onclick:()=>$("#file").click()},"Ouvrir un fichier Excel")),
+      h("button",{class:"btn",type:"button",onclick:()=>$("#file").click()},"Ouvrir un fichier Excel"),
+      h("button",{class:"btn",type:"button",onclick:openEleves},"Fiches élèves EducMaster")),
     cls.length?null:h("ol",{class:"steps"},
       h("li",{},h("b",{},"1"),h("span",{},"Créez votre classe (élèves et matières) ou ouvrez le fichier .xlsx du modèle d'importation.")),
       h("li",{},h("b",{},"2"),h("span",{},"Saisissez les notes matière par matière, ou élève par élève.")),
@@ -417,8 +429,8 @@ async function openClass(rec){
 }
 
 /* --- création d'une classe --- */
-const DEF_EVALS="1ère évaluation\n2ère évaluation\n3ère évaluation";
-const DEF_SUBJ="Dictée\nMath\nExpresion écrite\nCompréhension de l'écrit\nEST\nES\nEA (Oral)\nEA (Déssin/Couture)\nEPS";
+const DEF_EVALS="1ère évaluation\n2e évaluation\n3e évaluation";
+const DEF_SUBJ="Dictée\nMath\nExpression écrite\nCompréhension de l'écrit\nEST\nES\nEA (Oral)\nEA (Dessin/Couture)\nEPS";
 const lines=t=>t.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
 function parseStudents(text){
   const out=[];
@@ -443,7 +455,7 @@ function renderCreate(err){
   const f=ui.form||(ui.form={name:"",level:"CE1",max:"20",evals:DEF_EVALS,subj:DEF_SUBJ,stu:""});
   const field=(id,label,ctrl,hint)=>h("div",{class:"fld"},h("label",{for:id},label),ctrl,hint?h("small",{},hint):null);
   const bind=(k,e)=>{f[k]=e.target.value;if(k==="stu")$("#stuN").textContent=parseStudents(f.stu).length+" élève(s) reconnu(s)"};
-  $("#app").replaceChildren(
+  put($("#app"),
     h("section",{class:"hero small"},h("h1",{},"Créer une classe"),
       h("p",{},"Le fichier exporté suivra la même présentation que le modèle du ministère.")),
     err?h("div",{class:"err",role:"alert"},err):null,
@@ -529,7 +541,7 @@ function render(){
   parts.push(h("div",{class:"bar"},h("div",{id:"barfill"})),h("div",{class:"sub"},h("span",{id:"cnt"}),h("span",{},"Note de 0 à "+S.max)));
   const foot=h("div",{class:"foot"},h("div",{class:"in"},h("p",{id:"msg"}),
     h("button",{class:"btn primary",type:"button",id:"exp",onclick:doExport},"Exporter le fichier Excel")));
-  app.replaceChildren(h("div",{class:"ctx"},parts),h("div",{class:"list",id:"list"}),S.kind==="new"?h("div",{class:"wrapadd"},addForm()):null,foot);
+  put(app,h("div",{class:"ctx"},parts),h("div",{class:"list",id:"list"}),S.kind==="new"?h("div",{class:"wrapadd"},addForm()):null,foot);
   renderList();updateStatus();
 }
 function goStu(i,focus){ui.stu=i;render();if(focus)requestAnimationFrame(()=>{const n=document.querySelector(".note");if(n){n.focus();n.select()}});window.scrollTo({top:0})}
@@ -625,6 +637,238 @@ async function saveFile(name,blob){
   }catch(e){if(e&&e.code==="declined")return"declined"}
   const a=h("a",{href:URL.createObjectURL(blob),download:name});document.body.append(a);a.click();a.remove();return"ok";
 }
+
+
+/* ---------- Fiches élèves : identité des élèves au format du modèle EducMaster ---------- */
+const EXPORT_ORDER=["CM2","CM1","CE2","CE1","CP","CI","Maternelle 2","Maternelle 1"]; /* ordre et noms des feuilles du modèle */
+const LEVELS=[...EXPORT_ORDER].reverse();
+const HEAD=["Nom","Prénom ( s )","Sexe","Date de naissance","Lieu de naissance","Téléphone de parents","Nationalité","Npi"];
+const KEY3="notes-educmaster-eleves-v1",NAT_M="Béninois",NAT_F="Béninoise";
+let ID={cls:"CE1",nat:"",data:{}};
+try{const d=JSON.parse(localStorage.getItem(KEY3)||"null");if(d&&d.data)ID=d}catch(e){}
+if(!LEVELS.includes(ID.cls))ID.cls="CE1";
+const persistID=()=>{try{localStorage.setItem(KEY3,JSON.stringify(ID))}catch(e){}};
+const pupils=c=>ID.data[c]||(ID.data[c]=[]);
+const digits=v=>String(v??"").replace(/\D/g,"");
+const normSexe=v=>{const t=String(v??"").trim().toLowerCase();return/^(m|masc|g|gar)/.test(t)?"M":/^f/.test(t)?"F":""};
+const normLevel=n=>String(n).normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/marternelle/g,"maternelle").replace(/\s+/g," ").trim();
+function parseDate(v){
+  const s=String(v??"").trim();if(!s)return"";let y,m,d,x;
+  if(x=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/)){y=+x[1];m=+x[2];d=+x[3]}
+  else if(x=s.match(/^(\d{1,2})[\/\-.\s](\d{1,2})[\/\-.\s](\d{2,4})$/)){d=+x[1];m=+x[2];y=+x[3];if(y<100)y+=y<=40?2000:1900}
+  else return"";
+  const t=new Date(Date.UTC(y,m-1,d));
+  return t.getUTCFullYear()===y&&t.getUTCMonth()===m-1&&t.getUTCDate()===d?t.toISOString().slice(0,10):"";
+}
+const isoShow=iso=>iso?iso.split("-").reverse().join("/"):"";
+const isoSerial=iso=>{const[y,m,d]=iso.split("-").map(Number);return Math.round(Date.UTC(y,m-1,d)/864e5)+25569};
+const serialIso=n=>new Date(Math.round((n-25569)*864e5)).toISOString().slice(0,10);
+
+function check(st,L,all){
+  const e=[],w=[];
+  if(!st.nom)e.push("Nom manquant");
+  if(!st.pre)e.push("Prénom manquant");
+  if(!st.sexe)e.push("Sexe manquant");
+  if(!st.naiss)e.push("Date de naissance manquante");
+  if(!st.lieu)w.push("Lieu de naissance vide");
+  if(!st.nat)w.push("Nationalité vide");
+  if(!st.tel)w.push("Téléphone vide");
+  if(!st.npi)w.push("NPI vide");
+  else if(st.npi.length!==10)e.push("NPI : "+st.npi.length+" chiffres au lieu de 10");
+  else if(all.filter(o=>o.npi===st.npi).length>1)e.push("NPI en double");
+  if(st.nom&&st.naiss&&L.filter(o=>o.nom===st.nom&&o.pre===st.pre&&o.naiss===st.naiss).length>1)w.push("Doublon possible");
+  return{e,w};
+}
+function summary(){
+  const flat=LEVELS.flatMap(l=>pupils(l));let ne=0,nw=0;
+  for(const l of LEVELS){const L=pupils(l);for(const s of L){const c=check(s,L,flat);if(c.e.length)ne++;else if(c.w.length)nw++}}
+  return{total:flat.length,ne,nw};
+}
+function openEleves(){ui={view:"eleves",edit:null};renderEleves()}
+const npiHint=v=>v.length+"/10 chiffres";
+
+function idForm(st){
+  const f={nom:"",pre:"",sexe:"",naiss:"",lieu:"",tel:"",nat:ID.nat||NAT_F,npi:"",...st};
+  const cnt=h("small",{id:"npiN",class:f.npi.length===10?"okc":""},npiHint(f.npi));
+  const fld=(k,label,props,extra)=>h("div",{class:"fld"},h("label",{for:"f_"+k},label),
+    h("input",{id:"f_"+k,autocomplete:"off",...props,value:f[k],oninput:props.oninput||(e=>{f[k]=e.target.value})}),extra||null);
+  const sx=h("div",{class:"seg mode",role:"group","aria-label":"Sexe"},["M","F"].map(v=>
+    h("button",{type:"button","data-v":v,"aria-pressed":f.sexe===v,onclick:()=>{
+      f.sexe=v;[...sx.children].forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===v)));
+      const n=$("#f_nat");if(n&&(!n.value||n.value===NAT_M||n.value===NAT_F)){n.value=v==="F"?NAT_F:NAT_M;f.nat=n.value}}},
+      v==="M"?"Masculin":"Féminin")));
+  const save=next=>{
+    const g=k=>String(f[k]||"").trim();
+    const rec={id:st.id||uid(),nom:g("nom").toUpperCase(),pre:g("pre"),sexe:f.sexe,naiss:f.naiss||"",lieu:g("lieu"),tel:g("tel"),nat:g("nat"),npi:digits(f.npi)};
+    if(!rec.nom){$("#f_nom").focus();return}
+    const L=pupils(ID.cls);
+    if(st.id){const i=L.findIndex(x=>x.id===st.id);if(i>=0)L[i]=rec;else L.push(rec)}else L.push(rec);
+    if(rec.nat&&rec.nat!==NAT_M&&rec.nat!==NAT_F)ID.nat=rec.nat;
+    persistID();ui.edit=next?"new":null;renderEleves();window.scrollTo({top:0});
+  };
+  return h("form",{class:"form idform",onsubmit:e=>{e.preventDefault();save(false)}},
+    h("h2",{},st.id?"Modifier l'élève":"Nouvel élève ("+ID.cls+")"),
+    h("div",{class:"two"},fld("nom","Nom",{autocapitalize:"characters"}),fld("pre","Prénom ( s )",{autocapitalize:"words"})),
+    h("div",{class:"fld"},h("label",{},"Sexe"),sx),
+    h("div",{class:"two"},fld("naiss","Date de naissance",{type:"date",max:new Date().toISOString().slice(0,10)}),fld("lieu","Lieu de naissance",{})),
+    fld("tel","Téléphone de parents",{type:"tel",inputmode:"tel"},h("small",{},"Libre : un ou plusieurs numéros, avec ou sans indicatif.")),
+    h("div",{class:"two"},fld("nat","Nationalité",{}),
+      fld("npi","NPI",{inputmode:"numeric",oninput:e=>{const v=digits(e.target.value);if(v!==e.target.value)e.target.value=v;f.npi=v;cnt.textContent=npiHint(v);cnt.className=v.length===10?"okc":v.length?"bdc":""}},cnt)),
+    h("div",{class:"actions"},
+      h("button",{class:"btn primary",type:"submit"},"Enregistrer"),
+      st.id?null:h("button",{class:"btn",type:"button",onclick:()=>save(true)},"Enregistrer et ajouter un autre"),
+      h("button",{class:"btn",type:"button",onclick:()=>{ui.edit=null;renderEleves()}},"Annuler")));
+}
+function idRow(st,i,L,all){
+  const{e,w}=check(st,L,all);
+  return h("div",{class:"row idrow"},
+    h("div",{class:"who"},h("b",{},h("span",{class:"n"},i+1),(st.nom+" "+st.pre).trim()),
+      h("span",{},[st.sexe,isoShow(st.naiss),st.lieu,st.npi].filter(Boolean).join(" · ")||"Fiche vide")),
+    h("div",{class:"ca"},
+      h("button",{class:"btn small",type:"button",onclick:()=>{ui.edit=st.id;renderEleves();window.scrollTo({top:0})}},"Modifier"),
+      twoStep("Supprimer",()=>{ID.data[ID.cls]=pupils(ID.cls).filter(x=>x.id!==st.id);persistID();renderEleves()})),
+    e.length||w.length?h("div",{class:"issues"},e.map(x=>h("span",{class:"tag bad"},x)),w.map(x=>h("span",{class:"tag warn"},x))):null);
+}
+function renderEleves(){
+  ui.view="eleves";setHeader();
+  const note=ui.note;ui.note=null;
+  const c=ID.cls,L=pupils(c),all=LEVELS.flatMap(l=>pupils(l));
+  const cur=ui.edit==="new"?{}:ui.edit?L.find(x=>x.id===ui.edit):null;
+  const sm=summary();
+  const pasteTa=h("textarea",{rows:"6",placeholder:"DOSSOU;Koffi;M;12/03/2015;Cotonou;0197000000;Béninois;1234567890","aria-label":"Liste à coller"});
+  put($("#app"),
+    h("section",{class:"hero small"},h("h1",{},"Fiches élèves"),
+      h("p",{},"Renseignez l'identité de chaque élève. Le fichier exporté suit le modèle d'importation EducMaster (une feuille par classe).")),
+    note?h("div",{class:note.err?"err":"okn",role:"status"},note.t):null,
+    h("div",{class:"ctx"},h("div",{class:"scroller",role:"tablist"},LEVELS.map(l=>
+      h("button",{class:"chip",type:"button","aria-pressed":l===c,onclick:()=>{ID.cls=l;persistID();ui.edit=null;renderEleves()}},l,h("i",{},String(pupils(l).length)))))),
+    cur?idForm(cur):h("div",{class:"actions"},
+      h("button",{class:"btn primary",type:"button",onclick:()=>{ui.edit="new";renderEleves();window.scrollTo({top:0})}},"Ajouter un élève"),
+      h("button",{class:"btn",type:"button",onclick:()=>$("#fileId").click()},"Importer un fichier Excel")),
+    h("div",{class:"list"},L.length?L.map((st,i)=>idRow(st,i,L,all)):h("div",{class:"empty"},"Aucun élève en "+c+" pour le moment.")),
+    h("details",{class:"add"},h("summary",{},"Coller une liste depuis Excel"),
+      h("div",{class:"addf"},
+        h("div",{class:"hint"},"Une ligne par élève, colonnes séparées par une tabulation ou un point-virgule, dans l'ordre : Nom ; Prénom ; Sexe ; Date de naissance ; Lieu ; Téléphone ; Nationalité ; NPI. Les élèves seront ajoutés en "+c+"."),
+        pasteTa,
+        h("button",{class:"btn primary small",type:"button",onclick:()=>{
+          const r=parsePaste(pasteTa.value);
+          if(!r.list.length){ui.note={err:1,t:"Aucun élève reconnu dans le texte collé."};return renderEleves()}
+          const a=addMany(c,r.list);persistID();
+          ui.note={t:a.added+" élève(s) ajouté(s) en "+c+(a.skipped?", "+a.skipped+" déjà présent(s) ignoré(s)":"")+(r.bad?". "+r.bad+" date(s) illisible(s) à compléter.":".")};renderEleves()}},"Ajouter ces élèves"))),
+    h("div",{class:"foot"},h("div",{class:"in"},
+      h("p",{id:"msg",class:sm.ne?"warn":"ok"},
+        !sm.total?"Aucun élève enregistré.":sm.ne?sm.ne+" fiche"+(sm.ne>1?"s":"")+" avec erreur à corriger avant l'import ("+sm.total+" élèves).":
+        sm.nw?sm.total+" élèves, "+sm.nw+" fiche"+(sm.nw>1?"s":"")+" avec des champs vides.":sm.total+" élèves, toutes les fiches sont complètes."),
+      h("button",{class:"btn primary",type:"button",id:"exp",onclick:exportEleves},"Exporter pour EducMaster"))));
+}
+function mkStudent(c){
+  const raw=c[3],txt=String(raw??"").trim();
+  const naiss=typeof raw==="number"?serialIso(raw):parseDate(txt);
+  const g=i=>String(c[i]??"").trim();
+  return[{id:uid(),nom:g(0).toUpperCase(),pre:g(1),sexe:normSexe(c[2]),naiss,lieu:g(4),tel:g(5),nat:g(6)||ID.nat||"",npi:digits(c[7])},!!txt&&!naiss];
+}
+function parsePaste(text){
+  const list=[];let bad=0;
+  for(const line of lines(text)){
+    const p=line.split(/\t|;/).map(x=>x.trim());
+    if(/^nom$/i.test(p[0]))continue;
+    const[s,b]=mkStudent(p);if(!s.nom&&!s.pre)continue;list.push(s);if(b)bad++;
+  }
+  return{list,bad};
+}
+function addMany(cls,arr){
+  const L=pupils(cls);let added=0,skipped=0;
+  for(const s of arr){
+    if(L.some(o=>(s.npi&&o.npi===s.npi)||(o.nom===s.nom&&o.pre===s.pre&&o.naiss===s.naiss))){skipped++;continue}
+    L.push(s);added++;
+  }
+  return{added,skipped};
+}
+/* lecture d'un fichier modèle EducMaster (.xlsx) : une feuille par classe, colonnes A à H */
+async function readSheets(bytes){
+  const entries=readZip(bytes),by=Object.fromEntries(entries.map(e=>[e.name,e]));
+  if(!by["xl/workbook.xml"])throw new Error("pas un classeur");
+  const wb=parseXml(td.decode(await entryBytes(by["xl/workbook.xml"])));
+  const rels=parseXml(td.decode(await entryBytes(by["xl/_rels/workbook.xml.rels"])));
+  const target={};for(const r of rels.getElementsByTagName("Relationship"))target[r.getAttribute("Id")]=r.getAttribute("Target");
+  let sst=[];
+  if(by["xl/sharedStrings.xml"]){
+    const sd=parseXml(td.decode(await entryBytes(by["xl/sharedStrings.xml"])));
+    sst=[...sd.getElementsByTagName("si")].map(si=>[...si.getElementsByTagName("t")].map(t=>t.textContent).join(""));
+  }
+  const out=[];
+  for(const sh of wb.getElementsByTagName("sheet")){
+    const t=target[sh.getAttributeNS(RNS,"id")];if(!t)continue;
+    const path=t.startsWith("/")?t.slice(1):"xl/"+t;if(!by[path])continue;
+    out.push({name:sh.getAttribute("name"),rows:sheetRows(parseXml(td.decode(await entryBytes(by[path]))),sst)});
+  }
+  return out;
+}
+async function importEleves(bytes){
+  const sheets=await readSheets(bytes),byLevel=Object.fromEntries(LEVELS.map(l=>[normLevel(l),l]));
+  let added=0,skipped=0,bad=0,k=0;
+  for(const sh of sheets){
+    const lv=byLevel[normLevel(sh.name)];if(!lv)continue;k++;
+    const arr=[];
+    for(const r of [...sh.rows.keys()].filter(r=>r>=2).sort((a,b)=>a-b)){
+      const cells=sh.rows.get(r).cells,c=[1,2,3,4,5,6,7,8].map(i=>cells.get(i)??"");
+      const[s,b]=mkStudent(c);if(!s.nom&&!s.pre)continue;arr.push(s);if(b)bad++;
+    }
+    const a=addMany(lv,arr);added+=a.added;skipped+=a.skipped;
+  }
+  if(!k)throw new Error("aucune feuille de classe reconnue");
+  persistID();
+  return{t:added+" élève(s) importé(s) depuis "+k+" feuille(s)"+(skipped?", "+skipped+" déjà présent(s) ignoré(s)":"")+(bad?". "+bad+" date(s) illisible(s) à compléter.":".")};
+}
+/* export : mêmes feuilles, mêmes colonnes que le modèle ; date en vraie date jj/mm/aaaa ; téléphone et NPI en texte */
+async function buildEleves(){
+  const sst=[],idx=new Map();
+  const si=s=>{if(!idx.has(s)){idx.set(s,sst.length);sst.push(s)}return idx.get(s)};
+  const sc=(ref,s,st)=>'<c r="'+ref+'" t="s"'+(st?' s="'+st+'"':'')+'><v>'+si(s)+'</v></c>';
+  const X='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
+  const widths=[19,20,10,18,19,25,22,12];
+  const sheetXml=EXPORT_ORDER.map(lv=>{
+    let rows='<row r="1">'+HEAD.map((t,k)=>sc(colName(k+1)+"1",t,1)).join("")+'</row>';
+    pupils(lv).forEach((st,i)=>{
+      const r=i+2;let x="";
+      [st.nom,st.pre,st.sexe,null,st.lieu,st.tel,st.nat,st.npi].forEach((val,k)=>{
+        const ref=colName(k+1)+r;
+        if(k===3){if(st.naiss)x+='<c r="'+ref+'" s="2"><v>'+isoSerial(st.naiss)+'</v></c>'}
+        else if(val)x+=sc(ref,String(val));
+      });
+      rows+='<row r="'+r+'">'+x+'</row>';
+    });
+    return X+'<worksheet xmlns="'+NS+'"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="16"/><cols>'+
+      widths.map((w,k)=>'<col min="'+(k+1)+'" max="'+(k+1)+'" width="'+w+'" customWidth="1"/>').join("")+'</cols><sheetData>'+rows+'</sheetData></worksheet>';
+  });
+  const files=[
+    ["[Content_Types].xml",X+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'+sheetXml.map((_,i)=>'<Override PartName="/xl/worksheets/sheet'+(i+1)+'.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>').join("")+'<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Override PartName="/xl/sharedStrings.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sharedStrings+xml"/></Types>'],
+    ["_rels/.rels",X+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
+    ["xl/workbook.xml",X+'<workbook xmlns="'+NS+'" xmlns:r="'+RNS+'"><sheets>'+EXPORT_ORDER.map((n,i)=>'<sheet name="'+esc(n)+'" sheetId="'+(i+1)+'" r:id="rId'+(i+1)+'"/>').join("")+'</sheets></workbook>'],
+    ["xl/_rels/workbook.xml.rels",X+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+sheetXml.map((_,i)=>'<Relationship Id="rId'+(i+1)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet'+(i+1)+'.xml"/>').join("")+'<Relationship Id="rId'+(sheetXml.length+1)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/><Relationship Id="rId'+(sheetXml.length+2)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/sharedStrings" Target="sharedStrings.xml"/></Relationships>'],
+    ["xl/styles.xml",X+'<styleSheet xmlns="'+NS+'"><numFmts count="1"><numFmt numFmtId="164" formatCode="dd/mm/yyyy"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>'],
+    ...sheetXml.map((x,i)=>["xl/worksheets/sheet"+(i+1)+".xml",x]),
+    ["xl/sharedStrings.xml",X+'<sst xmlns="'+NS+'" count="'+sst.length+'" uniqueCount="'+sst.length+'">'+sst.map(s=>'<si><t xml:space="preserve">'+esc(s)+'</t></si>').join("")+'</sst>']
+  ];
+  return writeZip(files.map(([name,x])=>{const b=te.encode(x);return{name,method:0,time:0,date:33,crc:crc32(b),csize:b.length,usize:b.length,raw:b}}));
+}
+async function exportEleves(){
+  const m=$("#msg"),btn=$("#exp");
+  if(!summary().total){m.className="warn";m.textContent="Ajoutez d'abord des élèves.";return}
+  btn.disabled=true;
+  try{
+    const r=await saveFile("Liste des élèves EducMaster.xlsx",await buildEleves());
+    m.className=r==="declined"?"warn":"ok";
+    m.textContent=r==="declined"?"Enregistrement annulé.":"Fichier exporté : Liste des élèves EducMaster.xlsx";
+  }catch(e){m.className="warn";m.textContent="L'export a échoué. Réessayez."}
+  btn.disabled=false;
+}
+$("#fileId").addEventListener("change",async e=>{
+  const f=e.target.files[0];e.target.value="";if(!f)return;
+  try{ui.note=await importEleves(new Uint8Array(await f.arrayBuffer()))}
+  catch(err){ui.note={err:1,t:"Ce fichier n'a pas pu être lu. Choisissez le modèle EducMaster (.xlsx) avec une feuille par classe ("+(err.message||"erreur")+")."}}
+  renderEleves();
+});
 
 $("#openBtn").addEventListener("click",goHome);
 $("#file").addEventListener("change",async e=>{
