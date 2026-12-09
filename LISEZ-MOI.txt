@@ -1,0 +1,48 @@
+MES NOTES - dossier à mettre en ligne
+=====================================
+
+Contenu du dossier
+- index.html            : l'application
+- manifest.webmanifest  : nom et icône de l'application
+- sw.js                 : permet l'ouverture sans Internet
+- icons/                : les icônes
+
+ÉTAPE 1 - Mettre le dossier en ligne (gratuit)
+
+Option A : Netlify (la plus simple, depuis un ordinateur)
+1. Décompressez ce dossier sur l'ordinateur.
+2. Allez sur https://app.netlify.com/drop
+3. Glissez le dossier "mes-notes" dans la page.
+4. Créez un compte gratuit quand le site le propose, sinon le site est supprimé après un moment.
+5. Notez l'adresse obtenue (elle finit par .netlify.app).
+
+Option B : GitHub Pages
+1. Créez un compte gratuit sur https://github.com puis un nouveau dépôt public.
+2. Envoyez-y tous les fichiers du dossier (bouton "Add file" > "Upload files").
+3. Dans "Settings" > "Pages", choisissez la branche "main" et le dossier "/ (root)".
+4. L'adresse sera https://VOTRE-NOM.github.io/NOM-DU-DEPOT/
+
+ÉTAPE 2 - Installer sur un téléphone
+1. Ouvrez l'adresse dans Chrome.
+2. Menu (trois points) > "Installer l'application" (ou "Ajouter à l'écran d'accueil").
+3. L'icône "Mes Notes" apparaît sur l'écran d'accueil.
+4. Ouvrez l'application une première fois avec Internet : ensuite elle marche sans connexion.
+
+ÉTAPE 3 (facultative) - Obtenir un fichier .apk
+1. Allez sur https://www.pwabuilder.com
+2. Collez l'adresse de votre site et lancez l'analyse.
+3. Choisissez "Package for stores" > Android, puis téléchargez le paquet.
+4. Pour installer un .apk reçu hors du Play Store, le téléphone demande d'autoriser les sources inconnues.
+(Ces écrans peuvent changer : suivez les indications du site.)
+
+MISE À JOUR
+Si vous modifiez index.html, changez VERSION dans sw.js (par exemple "mes-notes-v2")
+avant de remettre le dossier en ligne, sinon les téléphones gardent l'ancienne version.
+
+IMPORTANT
+Les classes sont enregistrées dans chaque téléphone. Exportez régulièrement le fichier Excel.
+
+POUR PWABUILDER
+PWABuilder n'accepte pas ce dossier ZIP : il analyse une ADRESSE WEB (https://...).
+Il faut donc d'abord mettre le dossier en ligne (étape 1), puis coller l'adresse sur pwabuilder.com.
+Le site doit être en https (GitHub Pages et Netlify le sont).

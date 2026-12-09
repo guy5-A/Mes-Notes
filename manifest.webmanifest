@@ -1,0 +1,30 @@
+{
+  "id": "./index.html",
+  "name": "Mes Notes",
+  "short_name": "Mes Notes",
+  "description": "Saisie des notes d'évaluation et export Excel au format du modèle d'importation.",
+  "lang": "fr",
+  "dir": "ltr",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait",
+  "background_color": "#F1F4F6",
+  "theme_color": "#0B6E5F",
+  "categories": ["education", "productivity"],
+  "prefer_related_applications": false,
+  "icons": [
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ],
+  "screenshots": [
+    {"src": "screenshots/mobile-matiere.png", "sizes": "1080x1920", "type": "image/png", "form_factor": "narrow", "label": "Saisie des notes par matière"},
+    {"src": "screenshots/mobile-eleve.png", "sizes": "1080x1920", "type": "image/png", "form_factor": "narrow", "label": "Saisie élève par élève"},
+    {"src": "screenshots/bureau.png", "sizes": "1280x720", "type": "image/png", "form_factor": "wide", "label": "Vue sur ordinateur"}
+  ],
+  "shortcuts": [
+    {"name": "Mes classes", "short_name": "Classes", "url": "./index.html", "icons": [{"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png"}]}
+  ]
+}
