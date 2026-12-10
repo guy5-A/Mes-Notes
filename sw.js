@@ -1,6 +1,6 @@
 // Garde l'application en mémoire pour qu'elle s'ouvre sans Internet.
 // Si vous modifiez index.html, changez le numéro de VERSION pour forcer la mise à jour.
-const VERSION = "mes-notes-v4";
+const VERSION = "mes-notes-v5";
 const FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png", "./mobile-matiere.png", "./mobile-eleve.png", "./bureau.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => {
