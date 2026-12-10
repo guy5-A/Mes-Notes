@@ -1,8 +1,8 @@
 {
   "id": "./index.html",
-  "name": "Mes Notes",
-  "short_name": "Mes Notes",
-  "description": "Saisie des notes d'évaluation et export Excel au format du modèle d'importation.",
+  "name": "EduPilote",
+  "short_name": "EduPilote",
+  "description": "EduPilote : votre assistant de classe. Notes, enrôlement des élèves et export Excel au format EducMaster.",
   "lang": "fr",
   "dir": "ltr",
   "start_url": "./index.html",
