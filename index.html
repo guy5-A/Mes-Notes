@@ -1910,7 +1910,7 @@ function renderJournal(){
 /* ---------- Fiches de préparation : bibliothèque fournie avec l'application (dossier fiches/) ---------- */
 const FCAT="edupilote-fiches-cat";
 async function loadCat(){
-  const clean=l=>l.filter(x=>x&&typeof x.titre==="string"&&typeof x.fichier==="string"&&!/^[a-z][a-z0-9+.-]*:|^[\\/]|\.\./i.test(x.fichier));
+  const clean=l=>l.filter(x=>x&&typeof x.titre==="string"&&typeof x.fichier==="string"&&!/^[a-z][a-z0-9+.-]*:|^[\\/]|\.\./i.test(x.fichier)&&(!x.pack||(typeof x.pack==="string"&&!/^[a-z][a-z0-9+.-]*:|^[\\/]|\.\./i.test(x.pack)&&Number.isInteger(x.debut)&&Number.isInteger(x.taille)&&x.taille>0)));
   try{
     const r=await fetch("fiches/catalogue.json",{cache:"no-cache"});if(!r.ok)throw 0;
     const j=await r.json(),l=clean(Array.isArray(j)?j:j.fiches||[]);
@@ -1923,11 +1923,24 @@ async function loadCat(){
 const fUrl=f=>"fiches/"+f.fichier.split("/").map(encodeURIComponent).join("/");
 const F_MIME={pdf:"application/pdf",doc:"application/msword",docx:"application/vnd.openxmlformats-officedocument.wordprocessingml.document",odt:"application/vnd.oasis.opendocument.text",ppt:"application/vnd.ms-powerpoint",pptx:"application/vnd.openxmlformats-officedocument.presentationml.presentation",xls:"application/vnd.ms-excel",xlsx:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",png:"image/png",jpg:"image/jpeg",jpeg:"image/jpeg",txt:"text/plain"};
 async function fBlob(f){
-  const u=fUrl(f);let c=null;try{c=await caches.open("edupilote-fiches")}catch(e){}
-  let r=c&&await c.match(u);
-  if(!r){r=await fetch(u);if(!r.ok)throw new Error("introuvable");if(c)try{await c.put(u,r.clone())}catch(e){}}
-  const b=await r.blob(),ext=f.fichier.split(".").pop().toLowerCase();
-  return new Blob([b],{type:F_MIME[ext]||b.type||"application/octet-stream"});
+  const key=fUrl(f),ext=f.fichier.split(".").pop().toLowerCase(),type=F_MIME[ext]||"application/octet-stream";
+  let c=null;try{c=await caches.open("edupilote-fiches")}catch(e){}
+  const hit=c&&await c.match(key);
+  if(hit)return new Blob([await hit.blob()],{type});
+  let blob;
+  if(f.pack){
+    const u="fiches/"+f.pack.split("/").map(encodeURIComponent).join("/");
+    const r=await fetch(u,{headers:{Range:"bytes="+f.debut+"-"+(f.debut+f.taille-1)}});
+    if(!r.ok)throw new Error("introuvable");
+    const b=await r.blob();
+    blob=new Blob([r.status===206?b:b.slice(f.debut,f.debut+f.taille)],{type});
+    if(blob.size!==f.taille)throw new Error("incomplet");
+  }else{
+    const r=await fetch(key);if(!r.ok)throw new Error("introuvable");
+    blob=new Blob([await r.blob()],{type});
+  }
+  if(c)try{await c.put(key,new Response(blob,{headers:{"Content-Type":type}}))}catch(e){}
+  return blob;
 }
 function saveBlob(blob,name){const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
 function openFiches(){
@@ -1973,6 +1986,19 @@ function fillFiches(){
   if(items.length>shown.length)out.push(h("button",{class:"btn",type:"button",onclick:()=>{ui.lim+=60;fillFiches()}},"Afficher plus ("+(items.length-shown.length)+" restantes)"));
   put(box,out);
 }
+function fOpenBtn(f,mark){
+  const b=h("button",{class:"btn small",type:"button",onclick:async()=>{
+    const w=window.open("","_blank");
+    b.disabled=true;b.textContent="…";
+    try{
+      const u=URL.createObjectURL(await fBlob(f));mark();
+      if(w)w.location.href=u;else location.href=u;
+      setTimeout(()=>URL.revokeObjectURL(u),120000);
+    }catch(e){if(w)w.close();b.textContent="Indisponible";setTimeout(()=>{b.textContent="Ouvrir"},2500);b.disabled=false;return}
+    b.textContent="Ouvrir";b.disabled=false;
+  }},"Ouvrir");
+  return b;
+}
 function fLib(f){
   const meta=[f.classe,f.matiere,f.rubrique].filter(Boolean).join(" · "),st=h("span",{}),name=f.fichier.split("/").pop();
   const mark=()=>st.replaceChildren(h("span",{class:"tag ok"},"Hors-ligne ✓"));
@@ -1985,7 +2011,7 @@ function fLib(f){
   }},"Télécharger");
   return h("div",{class:"row frw"},
     h("div",{class:"who"},h("b",{},f.titre),h("span",{},meta||"Toutes classes"),f.description?h("span",{},f.description):null,st),
-    h("div",{class:"fact"},b,h("a",{class:"btn small",href:fUrl(f),target:"_blank",rel:"noopener"},"Ouvrir")));
+    h("div",{class:"fact"},b,f.pack?fOpenBtn(f,mark):h("a",{class:"btn small",href:fUrl(f),target:"_blank",rel:"noopener"},"Ouvrir")));
 }
 
 /* ---------- Menu latéral : navigation et réglages ---------- */
