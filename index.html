@@ -1954,20 +1954,34 @@ const F_MATS=["Français","Mathématiques","Éducation scientifique","Éducation
 const fMatRank=m=>{const i=F_MATS.indexOf(m);return i<0?99:i};
 function renderFiches(){
   ui.view="fiches";setHeader();
-  const L=ui.cat?ui.cat.list:[];
-  const lvls=[...new Set(L.map(f=>f.classe).filter(Boolean))].sort((a,b)=>LEVELS.indexOf(a)-LEVELS.indexOf(b));
-  const mats=[...new Set(L.map(f=>f.matiere).filter(Boolean))].sort((a,b)=>fMatRank(a)-fMatRank(b)||a.localeCompare(b));
-  const rubs=[...new Set(L.filter(f=>f.matiere===ui.mat).map(f=>f.rubrique).filter(Boolean))].sort();
-  if(ui.lvl&&!lvls.includes(ui.lvl))ui.lvl="";
+  const L=ui.cat?ui.cat.list:[],cl=f=>f.classe||"Autres";
+  if(!ui.lvl){
+    const lvls=[...new Set([...LEVELS,...L.map(cl)])].sort((a,b)=>(LEVELS.indexOf(a)<0?99:LEVELS.indexOf(a))-(LEVELS.indexOf(b)<0?99:LEVELS.indexOf(b))||a.localeCompare(b));
+    const cards=!ui.cat?[h("div",{class:"empty"},"Chargement…")]:
+      lvls.map(l=>{const n=L.filter(f=>cl(f)===l).length;
+        if(!n)return h("div",{class:"row",style:"opacity:.6"},
+          h("div",{class:"who"},h("b",{},"Fiches "+l),h("span",{},"Aucune fiche pour le moment")),
+          h("div",{class:"stats"},h("span",{class:"tag"},"Bientôt")));
+        return h("button",{class:"row",type:"button",onclick:()=>{ui.lvl=l;ui.mat="";ui.rub="";ui.q="";ui.lim=60;renderFiches();window.scrollTo({top:0})}},
+          h("div",{class:"who"},h("b",{},"Fiches "+l),h("span",{},n+" fiche"+(n>1?"s":"")+" de préparation")),
+          h("div",{class:"stats"},h("span",{class:"tag ok"},"Ouvrir ›")))});
+    put($("#app"),
+      h("section",{class:"hero small"},h("h1",{},"Fiches de préparation"),h("p",{},"Choisissez une classe pour voir ses fiches. Les autres classes arrivent bientôt.")),
+      h("div",{id:"flist",style:"margin-top:10px;display:grid;gap:8px"},cards));
+    return;
+  }
+  const mine=L.filter(f=>cl(f)===ui.lvl);
+  const mats=[...new Set(mine.map(f=>f.matiere).filter(Boolean))].sort((a,b)=>fMatRank(a)-fMatRank(b)||a.localeCompare(b));
+  const rubs=[...new Set(mine.filter(f=>f.matiere===ui.mat).map(f=>f.rubrique).filter(Boolean))].sort();
   if(ui.mat&&!mats.includes(ui.mat))ui.mat="";
   if(ui.rub&&!rubs.includes(ui.rub))ui.rub="";
   const sel=(label,all,val,vals,fn)=>h("select",{"aria-label":label,onchange:e=>{fn(e.target.value);ui.lim=60;renderFiches()}},h("option",{value:""},all),vals.map(v=>h("option",{value:v,selected:v===val},v)));
   put($("#app"),
-    h("section",{class:"hero small"},h("h1",{},"Fiches de préparation"),
-      h("p",{},"Les fiches fournies avec l'application : ouvrez-les ou téléchargez-les pour les utiliser hors connexion.")),
+    h("div",{class:"actions",style:"margin:0 0 6px"},h("button",{class:"btn small",type:"button",onclick:()=>{ui.lvl="";renderFiches();window.scrollTo({top:0})}},"‹ Toutes les classes")),
+    h("section",{class:"hero small"},h("h1",{},"Fiches "+ui.lvl),
+      h("p",{},"Ouvrez ou téléchargez les fiches pour les utiliser hors connexion.")),
     h("div",{class:"tools"},
       h("input",{type:"search",placeholder:"Chercher une fiche","aria-label":"Chercher une fiche",value:ui.q,oninput:e=>{ui.q=e.target.value;ui.lim=60;fillFiches()}}),
-      lvls.length>1?sel("Filtrer par classe","Toutes les classes",ui.lvl,lvls,v=>ui.lvl=v):null,
       sel("Filtrer par matière","Toutes les matières",ui.mat,mats,v=>{ui.mat=v;ui.rub=""}),
       rubs.length>1?sel("Filtrer par rubrique","Toutes les rubriques",ui.rub,rubs,v=>ui.rub=v):null),
     h("div",{id:"fcount",class:"hint",style:"margin:8px 0 0"}),
@@ -1978,7 +1992,7 @@ function fillFiches(){
   const box=$("#flist");if(!box)return;
   const src=ui.cat&&ui.cat.list,q=stripS(ui.q||"");
   if(!src){put(box,h("div",{class:"empty"},"Chargement…"));return}
-  const items=src.filter(f=>(!ui.lvl||f.classe===ui.lvl)&&(!ui.mat||f.matiere===ui.mat)&&(!ui.rub||f.rubrique===ui.rub)&&(!q||stripS([f.titre,f.classe,f.matiere,f.rubrique,f.description].join(" ")).includes(q)));
+  const items=src.filter(f=>((f.classe||"Autres")===ui.lvl)&&(!ui.mat||f.matiere===ui.mat)&&(!ui.rub||f.rubrique===ui.rub)&&(!q||stripS([f.titre,f.classe,f.matiere,f.rubrique,f.description].join(" ")).includes(q)));
   items.sort((a,b)=>(a.classe||"").localeCompare(b.classe||"")||fMatRank(a.matiere)-fMatRank(b.matiere)||(a.matiere||"").localeCompare(b.matiere||"")||(a.rubrique||"").localeCompare(b.rubrique||"")||(a.ordre||0)-(b.ordre||0)||a.titre.localeCompare(b.titre));
   const out=[],shown=items.slice(0,ui.lim);
   const cnt=$("#fcount");if(cnt)cnt.textContent=src.length?items.length+" fiche"+(items.length>1?"s":""):"";
@@ -2002,7 +2016,7 @@ function fOpenBtn(f,mark){
   return b;
 }
 function fLib(f){
-  const meta=[f.classe,f.matiere,f.rubrique].filter(Boolean).join(" · "),st=h("span",{}),name=f.fichier.split("/").pop();
+  const meta=[f.matiere,f.rubrique].filter(Boolean).join(" · "),st=h("span",{}),name=f.fichier.split("/").pop();
   const mark=()=>st.replaceChildren(h("span",{class:"tag ok"},"Hors-ligne ✓"));
   if(window.caches)caches.match(fUrl(f)).then(m=>{if(m)mark()}).catch(()=>{});
   const b=h("button",{class:"btn small primary",type:"button",onclick:async()=>{
