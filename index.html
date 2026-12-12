@@ -1939,6 +1939,7 @@ async function fBlob(f){
     const r=await fetch(key);if(!r.ok)throw new Error("introuvable");
     blob=new Blob([await r.blob()],{type});
   }
+  if(ext==="pdf"){const hd=new Uint8Array(await blob.slice(0,5).arrayBuffer());if(String.fromCharCode(...hd)!=="%PDF-")throw new Error("fichier invalide")}
   if(c)try{await c.put(key,new Response(blob,{headers:{"Content-Type":type}}))}catch(e){}
   return blob;
 }
